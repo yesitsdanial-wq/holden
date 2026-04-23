@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geelong Premium Network</title>
+
+<style>
+body {
+  margin:0;
+  font-family:-apple-system, Arial;
+  background:#0f172a;
+  color:#fff;
+}
+
+/* SPLASH */
+#splash {
+  position:fixed;
+  width:100%;
+  height:100%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  background:#020617;
+  z-index:9999;
+}
+
+.circle {
+  width:220px;
+  height:220px;
+  border-radius:50%;
+  border:3px solid #3b82f6;
+  box-shadow:0 0 25px #3b82f6;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  animation:pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% {transform:scale(1);}
+  50% {transform:scale(1.05);}
+  100% {transform:scale(1);}
+}
+
+.loading-bar {
+  width:200px;
+  height:4px;
+  background:#333;
+  margin-top:20px;
+}
+
+.loading-fill {
+  height:100%;
+  width:0%;
+  background:#facc15;
+  animation:load 3s linear forwards;
+}
+
+@keyframes load {
+  to {width:100%;}
+}
+
+/* APP */
+#app { display:none; padding:15px; }
+
+h2 { text-align:center; }
+
+/* BUTTONS */
+button {
+  padding:12px;
+  margin:6px 4px;
+  border-radius:10px;
+  border:none;
+  background:#2563eb;
+  color:#fff;
+  font-weight:bold;
+  box-shadow:0 0 8px rgba(37,99,235,0.6);
+}
+
+button:hover {
+  box-shadow:0 0 15px rgba(37,99,235,1);
+}
+
+.selected {
+  background:#22c55e !important;
+  box-shadow:0 0 18px #22c55e !important;
+}
+
+.dispatch-btn {
+  background:#10b981;
+  box-shadow:0 0 20px #10b981;
+  width:100%;
+}
+
+/* INPUTS */
+input {
+  width:100%;
+  padding:14px;
+  margin:8px 0;
+  border-radius:10px;
+  border:none;
+}
+
+/* LOGOUT */
+.logout {
+  position:fixed;
+  top:10px;
+  right:10px;
+  background:red;
+  padding:8px 12px;
+  font-size:12px;
+}
+
+.section { margin-top:15px; }
+</style>
+</head>
+
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="circle">
+    <div style="text-align:center;">
+      😊<br><br>
+      <b>Smile</b><br>
+      you are at<br>
+      <span style="color:#facc15;font-weight:bold;">
+        Geelong Premium Network
+      </span>
+    </div>
+  </div>
+
+  <div class="loading-bar">
+    <div class="loading-fill"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+<button class="logout" onclick="location.reload()">Logout</button>
+
+<h2>🚖 GEELONG PREMIUM NETWORK</h2>
+
+<input id="name" placeholder="Passenger Name">
+<input id="phone" placeholder="Phone Number">
+<input id="pickup" placeholder="Pickup Location">
+<input id="drop" placeholder="Drop Location">
+<input id="passengers" placeholder="Passengers">
+
+<div class="section">
+<h3>Time</h3>
+<button id="quickBtn" onclick="setTime('Quick')">Quick</button>
+<button id="readyBtn" onclick="setTime('Ready Now')">Ready Now</button>
+<input id="manualTime" placeholder="Manual time">
+<div id="timeSelected">Selected: None</div>
+</div>
+
+<div class="section">
+<h3>Vehicle</h3>
+<button id="sedanBtn" onclick="setVehicle('Sedan')">Sedan</button>
+<button id="suvBtn" onclick="setVehicle('SUV')">SUV</button>
+<button id="luxBtn" onclick="setVehicle('Luxury')">Luxury</button>
+<div id="vehicleSelected">Selected: None</div>
+</div>
+
+<div class="section">
+<h3>Payment</h3>
+<button id="cabBtn" onclick="togglePayment('Cabcharge')">Cabcharge</button>
+<button id="cardBtn" onclick="togglePayment('Debit/Credit')">Card</button>
+<button id="mptpBtn" onclick="togglePayment('MPTP')">MPTP</button>
+<button id="cashBtn" onclick="togglePayment('Cash')">Cash</button>
+<div id="paymentSelected">Selected: None</div>
+</div>
+
+<div class="section">
+<button class="dispatch-btn" onclick="dispatch()">DISPATCH</button>
+<button onclick="loadLastJob()">📂 Last Job</button>
+</div>
+
+</div>
+
+<script>
+
+// SPLASH
+setTimeout(()=>{
+  splash.style.display="none";
+  app.style.display="block";
+},3000);
+
+// DATA
+let jobCount = localStorage.getItem("jobCount") || 1000;
+let selectedVehicle="None";
+let selectedTime="None";
+let paymentArray=[];
+
+// TIME
+function setTime(t){
+  selectedTime=t;
+  timeSelected.innerText="Selected: "+t;
+
+  quickBtn.classList.remove("selected");
+  readyBtn.classList.remove("selected");
+
+  if(t==="Quick") quickBtn.classList.add("selected");
+  if(t==="Ready Now") readyBtn.classList.add("selected");
+}
+
+// VEHICLE
+function setVehicle(v){
+  selectedVehicle=v;
+  vehicleSelected.innerText="Selected: "+v;
+
+  sedanBtn.classList.remove("selected");
+  suvBtn.classList.remove("selected");
+  luxBtn.classList.remove("selected");
+
+  if(v==="Sedan") sedanBtn.classList.add("selected");
+  if(v==="SUV") suvBtn.classList.add("selected");
+  if(v==="Luxury") luxBtn.classList.add("selected");
+}
+
+// PAYMENT
+function togglePayment(p){
+
+  let map={
+    "Cabcharge":cabBtn,
+    "Debit/Credit":cardBtn,
+    "MPTP":mptpBtn,
+    "Cash":cashBtn
+  };
+
+  let btn=map[p];
+
+  if(paymentArray.includes(p)){
+    paymentArray=paymentArray.filter(x=>x!==p);
+    btn.classList.remove("selected");
+  } else {
+    if(paymentArray.length<2){
+      paymentArray.push(p);
+      btn.classList.add("selected");
+    } else {
+      alert("Max 2 payments");
+    }
+  }
+
+  paymentSelected.innerText="Selected: "+(paymentArray.join(", ")||"None");
+}
+
+// DISPATCH
+function dispatch(){
+
+  let name=nameInput();
+  let phone=phoneInput();
+  let pickup=pickupInput();
+  let drop=dropInput();
+  let passengers=passengersInput();
+  let manualTime=document.getElementById("manualTime").value;
+
+  let timeFinal=manualTime||selectedTime;
+  let now=new Date().toLocaleString();
+
+  // phone fix
+  phone=phone.replace(/\D/g,'');
+  if(phone.startsWith("0")) phone="61"+phone.substring(1);
+
+  let message=`🚖 TAXI DISPATCH
+🆔 JOB-${jobCount}
+⏰ ${now}
+⏱ ${timeFinal}
+
+👤 ${name}
+📞 ${phone}
+
+🚗 ${selectedVehicle}
+💳 ${paymentArray.join(", ")}
+👥 ${passengers}
+
+📍 Pickup: ${pickup}
+📍 Drop: ${drop}`;
+
+  navigator.clipboard.writeText(message);
+
+  // SAVE JOB
+  localStorage.setItem("lastJob", JSON.stringify({
+    name, phone, pickup, drop, passengers,
+    selectedVehicle, selectedTime, paymentArray, manualTime
+  }));
+
+  localStorage.setItem("jobCount", ++jobCount);
+
+  let choice=confirm("OK = WhatsApp\nCancel = SMS");
+
+  if(choice){
+    window.location.href=`https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+  } else {
+    window.location.href=`sms:${phone}&body=${encodeURIComponent(message)}`;
+  }
+}
+
+// LOAD LAST JOB
+function loadLastJob(){
+
+  let data=localStorage.getItem("lastJob");
+  if(!data) return alert("No saved job");
+
+  let job=JSON.parse(data);
+
+  name.value=job.name;
+  phone.value=job.phone;
+  pickup.value=job.pickup;
+  drop.value=job.drop;
+  passengers.value=job.passengers;
+  manualTime.value=job.manualTime;
+
+  selectedVehicle=job.selectedVehicle;
+  selectedTime=job.selectedTime;
+  paymentArray=job.paymentArray;
+
+  vehicleSelected.innerText="Selected: "+selectedVehicle;
+  timeSelected.innerText="Selected: "+selectedTime;
+  paymentSelected.innerText="Selected: "+paymentArray.join(", ");
+
+  document.querySelectorAll("button").forEach(b=>b.classList.remove("selected"));
+
+  if(selectedVehicle==="Sedan") sedanBtn.classList.add("selected");
+  if(selectedVehicle==="SUV") suvBtn.classList.add("selected");
+  if(selectedVehicle==="Luxury") luxBtn.classList.add("selected");
+
+  if(selectedTime==="Quick") quickBtn.classList.add("selected");
+  if(selectedTime==="Ready Now") readyBtn.classList.add("selected");
+
+  paymentArray.forEach(p=>{
+    if(p==="Cabcharge") cabBtn.classList.add("selected");
+    if(p==="Debit/Credit") cardBtn.classList.add("selected");
+    if(p==="MPTP") mptpBtn.classList.add("selected");
+    if(p==="Cash") cashBtn.classList.add("selected");
+  });
+
+  alert("Last job loaded ✔");
+}
+
+// INPUT HELPERS
+function nameInput(){ return document.getElementById("name").value }
+function phoneInput(){ return document.getElementById("phone").value }
+function pickupInput(){ return document.getElementById("pickup").value }
+function dropInput(){ return document.getElementById("drop").value }
+function passengersInput(){ return document.getElementById("passengers").value }
+
+</script>
+
+</body>
+</html>
